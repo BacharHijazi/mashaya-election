@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انتخابات أدمين غروب المشاية — جاهزة</title>
+<style>
+  :root{--bg:#f7f7f9;--card:#fff;--ink:#111827;--muted:#6b7280;--primary:#0f766e;--accent:#ad5e3c;--ok:#0ea5a4;--ring:#e5e7eb}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Naskh Arabic","Tahoma",sans-serif;line-height:1.6}
+  .container{max-width:980px;margin:20px auto;padding:16px}
+  .panel{background:var(--card);border:1px solid var(--ring);border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+  h1{margin:0 0 6px;font-size:20px}
+  .note{color:var(--muted);font-size:14px}
+  label{display:block;font-weight:700;margin-top:8px}
+  input, textarea, select{width:100%;padding:8px;border:1px solid var(--ring);border-radius:8px;background:#fff}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:720px){.row{grid-template-columns:1fr}}
+  .btn{border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--ring)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .tab{padding:8px 12px;border-radius:999px;border:1px solid var(--ring);cursor:pointer;background:#fff}
+  .tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .list{list-style:none;padding:0;margin:8px 0}
+  .list li{background:#fff;padding:10px;border-radius:8px;border:1px solid var(--ring);margin:6px 0;display:flex;justify-content:space-between;align-items:center}
+  .status{padding:10px;border-radius:8px;border:1px dashed var(--ring);background:#fafafa}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="panel" style="text-align:center">
+      <h1>انتخابات أدمين غروب المشاية</h1>
+      <div class="note">نسخة سحابية جاهزة — ترشيح، انسحاب، تصويت. افتح اللوحة للمشرف وارسل الرابط للغروب.</div>
+    </header>
+
+    <section class="panel" id="adminPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <strong>لوحة تحكّم المشرف</strong>
+        <span class="note">كلمة السر مطلوبة للدخول</span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label>كلمة سر المشرف</label>
+          <input id="adminPass" type="password" placeholder="ادخل كلمة السر">
+          <div class="note">الكلمة الافتراضية: <code>mashaya-admin</code></div>
+        </div>
+        <div style="display:flex;align-items:end;gap:8px">
+          <button class="btn btn-primary" id="unlockBtn">فتح اللوحة</button>
+          <button class="btn btn-ghost" id="lockBtn">قفل اللوحة</button>
+        </div>
+      </div>
+      <div id="adminControls" style="display:none;margin-top:12px">
+        <div class="status">
+          <b>حالة الاتصال: <span id="connectMsg">غير متصل</span></b>
+          <div class="note">هذا الملف مُعد مسبقًا ليتصل بـ Firebase باستخدام إعدادات مشروعك.</div>
+        </div>
+        <div style="margin-top:10px" class="row">
+          <div>
+            <label>اسم المشروع</label>
+            <input id="projName" value="mashaya-election-981e3" readonly>
+          </div>
+          <div>
+            <label>مشروع ID</label>
+            <input id="projId" value="mashaya-election-981e3" readonly>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label>أزرار التحكم بالمراحل</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary" data-phase="nomination" data-action="open">فتح الترشيح</button>
+            <button class="btn btn-ghost" data-phase="nomination" data-action="close">إغلاق الترشيح</button>
+            <button class="btn btn-primary" data-phase="withdraw" data-action="open">فتح الانسحاب</button>
+            <button class="btn btn-ghost" data-phase="withdraw" data-action="close">إغلاق الانسحاب</button>
+            <button class="btn btn-primary" data-phase="voting" data-action="open">فتح التصويت</button>
+            <button class="btn btn-ghost" data-phase="voting" data-action="close">إغلاق التصويت</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>أكواد المقترعين (سطر لكل كود)</label>
+          <textarea id="codesArea" rows="4" placeholder="A1B2C3"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-primary" id="pushCodes">نشر الأكواد للسحابة</button>
+            <button class="btn btn-ghost" id="loadCodes">جلب الأكواد</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-primary" id="exportCSV">تصدير CSV</button>
+          <button class="btn btn-ghost" id="exportJSON">تصدير JSON</button>
+        </div>
+
+        <div style="margin-top:12px" id="resultsPanel">
+          <b>النتائج الحالية</b>
+          <div id="resultsContent" class="status" style="margin-top:8px">لا توجد بيانات بعد.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="tab-nomination">الترشيح</button>
+        <button class="tab" data-tab="tab-withdraw">الانسحاب</button>
+        <button class="tab" data-tab="tab-voting">التصويت</button>
+      </div>
+
+      <div id="tab-nomination" style="margin-top:12px">
+        <h3>نموذج الترشيح</h3>
+        <form id="nomForm">
+          <div class="row">
+            <div>
+              <label>الاسم الكامل *</label>
+              <input id="nomName" required>
+            </div>
+            <div>
+              <label>وسيلة تواصل</label>
+              <input id="nomContact">
+            </div>
+          </div>
+          <label>سبب الترشح</label>
+          <textarea id="nomReason" rows="3"></textarea>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-primary" type="submit">إرسال الترشيح</button>
+            <button class="btn btn-ghost" type="reset">مسح</button>
+          </div>
+          <div id="nomMsg" class="note" style="margin-top:6px"></div>
+        </form>
+      </div>
+
+      <div id="tab-withdraw" style="display:none;margin-top:12px">
+        <h3>نموذج الانسحاب</h3>
+        <form id="wdForm">
+          <div class="row">
+            <div>
+              <label>اختر اسمك *</label>
+              <select id="wdSelect"></select>
+            </div>
+            <div>
+              <label>سبب الانسحاب</label>
+              <input id="wdReason">
+            </div>
+          </div>
+          <div style="margin-top:8px">
+            <label><input type="checkbox" id="wdConfirm"> أؤكد انسحابي</label>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-primary" type="submit">تأكيد الانسحاب</button>
+            <button class="btn btn-ghost" type="reset">مسح</button>
+          </div>
+          <div id="wdMsg" class="note" style="margin-top:6px"></div>
+        </form>
+      </div>
+
+      <div id="tab-voting" style="display:none;margin-top:12px">
+        <h3>نموذج التصويت</h3>
+        <form id="voteForm">
+          <div class="row">
+            <div>
+              <label>كود المقترع *</label>
+              <input id="voterCode">
+            </div>
+            <div>
+              <label>اختر مرشحًا *</label>
+              <select id="voteSelect"></select>
+            </div>
+          </div>
+          <div style="margin-top:8px">
+            <label><input type="checkbox" id="voteConfirm"> أؤكد أن اختياري نهائي</label>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-primary" type="submit">إرسال التصويت</button>
+            <button class="btn btn-ghost" type="reset">مسح</button>
+          </div>
+          <div id="voteMsg" class="note" style="margin-top:6px"></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+<script type="module">
+// --- Embedded Firebase config (from user) ---
+const firebaseConfig = {
+  apiKey: "AIzaSyBupXEUikoZ3bkNftiC_R99ZJIXdRaiWHI",
+  authDomain: "mashaya-election-981e3.firebaseapp.com",
+  projectId: "mashaya-election-981e3",
+  storageBucket: "mashaya-election-981e3.appspot.com",
+  messagingSenderId: "707954851675",
+  appId: "1:707954851675:web:2d7c1d40f37e5d02e6e47e"
+};
+
+// --- Constants ---
+const ADMIN_PASSWORD = 'mashaya-admin';
+const MAX_FINALISTS = 3;
+const TOTAL_VOTERS = 22;
+const WIN_THRESHOLD = Math.ceil(TOTAL_VOTERS * 0.66);
+
+// --- Firebase setup ---
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js';
+import {
+  getFirestore, doc, setDoc, getDoc, updateDoc, collection, addDoc, getDocs, onSnapshot, query, where, runTransaction
+} from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js';
+
+let app = null, db = null;
+try{
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  document.getElementById('connectMsg').textContent = 'متصل بـ Firebase';
+}catch(e){
+  console.error(e);
+  document.getElementById('connectMsg').textContent = 'تعذر الاتصال بـ Firebase (راجع الإعدادات).';
+}
+
+// Helpers
+function q(sel){ return document.querySelector(sel); }
+function qs(sel){ return document.querySelectorAll(sel); }
+
+// Phase doc
+const META_DOC = 'election_config_v1';
+
+async function refreshPhase(){
+  try{
+    const snap = await getDoc(doc(db,'meta',META_DOC));
+    const phase = snap.exists()? snap.data().phase : 'closed';
+    const label = phase==='nomination'? 'الترشيح' : phase==='withdraw'? 'التشاور/الانسحاب' : phase==='voting'? 'التصويت' : 'مغلقة';
+    document.getElementById('phaseLabel')?.textContent = label;
+    // show/hide tabs
+    document.getElementById('tab-nomination').style.display = phase==='nomination'? '' : 'none';
+    document.getElementById('tab-withdraw').style.display = phase==='withdraw'? '' : 'none';
+    document.getElementById('tab-voting').style.display = phase==='voting'? '' : 'none';
+  }catch(e){ console.error(e); }
+}
+
+// Admin unlock
+q('#unlockBtn').addEventListener('click', ()=>{
+  const p = q('#adminPass').value;
+  if(p === ADMIN_PASSWORD){ q('#adminControls').style.display = 'block'; } else { alert('كلمة السر غير صحيحة'); }
+});
+q('#lockBtn').addEventListener('click', ()=>{ q('#adminControls').style.display = 'none'; });
+
+// Phase control buttons
+qs('[data-phase]').forEach(b=> b.addEventListener('click', async ()=>{
+  const phase = b.getAttribute('data-phase');
+  const action = b.getAttribute('data-action');
+  const target = action==='open'? phase : 'closed';
+  try{
+    await updateDoc(doc(db,'meta',META_DOC), { phase: target });
+  }catch(e){
+    // if doc doesn't exist, create it
+    try{ await setDoc(doc(db,'meta',META_DOC), { phase: target, finalists: [] }); }catch(err){ console.error(err); }
+  }
+}));
+
+// Nomination submit
+q('#nomForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  try{
+    const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+    const phase = metaSnap.exists()? metaSnap.data().phase : 'closed';
+    if(phase !== 'nomination'){ q('#nomMsg').textContent = 'فترة الترشيح غير مفتوحة الآن.'; return; }
+    const name = q('#nomName').value.trim();
+    if(!name){ q('#nomMsg').textContent = 'الاسم مطلوب.'; return; }
+    const existing = await getDocs(query(collection(db,'nominees'), where('name','==',name)));
+    if(!existing.empty){ q('#nomMsg').textContent = 'هذا الاسم مسجّل مسبقًا.'; return; }
+    await addDoc(collection(db,'nominees'), { name, contact: q('#nomContact').value.trim(), reason: q('#nomReason').value.trim(), withdrawn:false, at: Date.now() });
+    q('#nomForm').reset();
+    q('#nomMsg').textContent = 'تم تسجيل الترشيح بنجاح.';
+    refreshLists();
+  }catch(err){ console.error(err); q('#nomMsg').textContent='خطأ في التسجيل.'; }
+});
+
+// Withdraw
+q('#wdForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  try{
+    const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+    const phase = metaSnap.exists()? metaSnap.data().phase : 'closed';
+    if(phase !== 'withdraw'){ q('#wdMsg').textContent = 'مرحلة الانسحاب غير مفتوحة الآن.'; return; }
+    const name = q('#wdSelect').value;
+    if(!q('#wdConfirm').checked){ q('#wdMsg').textContent = 'يجب التأكيد.'; return; }
+    const snaps = await getDocs(query(collection(db,'nominees'), where('name','==',name)));
+    if(snaps.empty){ q('#wdMsg').textContent='الاسم غير موجود.'; return; }
+    const nd = snaps.docs[0];
+    await updateDoc(nd.ref, { withdrawn:true });
+    // remove from finalists
+    const metaRef = doc(db,'meta',META_DOC);
+    const meta = (await getDoc(metaRef)).data() || {};
+    const finals = (meta.finalists || []).filter(n=>n!==name);
+    await updateDoc(metaRef, { finalists: finals });
+    q('#wdForm').reset();
+    q('#wdMsg').textContent='تم الانسحاب.';
+    refreshLists();
+  }catch(err){ console.error(err); q('#wdMsg').textContent='حدث خطأ.'; }
+});
+
+// Finalists controls
+q('#addFinalist').addEventListener('click', async ()=>{
+  const sel = q('#allNomineesSelect').value;
+  if(!sel) return alert('اختر اسمًا');
+  try{
+    await runTransaction(db, async (tx)=>{
+      const metaRef = doc(db,'meta',META_DOC);
+      const metaSnap = await tx.get(metaRef);
+      const finals = metaSnap.exists()? (metaSnap.data().finalists||[]) : [];
+      if(finals.includes(sel)) throw 'موجود';
+      if(finals.length>=MAX_FINALISTS) throw 'الحد الأقصى 3';
+      finals.push(sel);
+      tx.set(metaRef, { phase: metaSnap.exists()? metaSnap.data().phase : 'closed', finalists }, { merge:true });
+    });
+    refreshLists();
+  }catch(err){ alert('تعذر الإضافة: '+err); }
+});
+q('#removeFinalist').addEventListener('click', async ()=>{
+  const sel = q('#finalistsSelect').value; if(!sel) return;
+  try{
+    await runTransaction(db, async (tx)=>{
+      const metaRef = doc(db,'meta',META_DOC);
+      const metaSnap = await tx.get(metaRef);
+      const finals = metaSnap.exists()? (metaSnap.data().finalists||[]) : [];
+      tx.update(metaRef, { finalists: finals.filter(n=>n!==sel) });
+    });
+    refreshLists();
+  }catch(err){ console.error(err); alert('خطأ'); }
+});
+
+// Codes push/load
+q('#pushCodes').addEventListener('click', async ()=>{
+  const raw = q('#codesArea').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(raw.length===0) return alert('أدخل أكوادًا');
+  try{
+    for(const c of raw){
+      const existing = await getDocs(query(collection(db,'codes'), where('code','==',c)));
+      if(existing.empty){ await addDoc(collection(db,'codes'), { code:c, used:false }); }
+    }
+    alert('نُشرت الأكواد.');
+  }catch(err){ console.error(err); alert('خطأ في النشر.'); }
+});
+q('#loadCodes').addEventListener('click', async ()=>{
+  const snaps = await getDocs(collection(db,'codes'));
+  q('#codesArea').value = snaps.docs.map(d=>d.data().code+(d.data().used? ' (used)':'' )).join('\n');
+});
+
+// Voting
+q('#voteForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  try{
+    const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+    const phase = metaSnap.exists()? metaSnap.data().phase : 'closed';
+    if(phase !== 'voting'){ q('#voteMsg').textContent='مرحلة التصويت غير مفتوحة.'; return; }
+    const code = q('#voterCode').value.trim().toUpperCase();
+    const choice = q('#voteSelect').value;
+    if(!q('#voteConfirm').checked){ q('#voteMsg').textContent='يجب التأكيد.'; return; }
+    await runTransaction(db, async (tx)=>{
+      const codeSnap = await getDocs(query(collection(db,'codes'), where('code','==',code)));
+      if(codeSnap.empty) throw 'الكود غير صحيح.';
+      const cdoc = codeSnap.docs[0];
+      if(cdoc.data().used) throw 'الكود مستخدم.';
+      const metaRef = doc(db,'meta',META_DOC);
+      const meta = (await tx.get(metaRef)).data() || {};
+      const finals = meta.finalists || [];
+      if(!finals.includes(choice)) throw 'المرشح ليس في النهائي.';
+      tx.update(cdoc.ref, { used:true, usedAt: Date.now(), choice });
+      const vRef = doc(collection(db,'votes'));
+      tx.set(vRef, { code, choice, at: Date.now() });
+    });
+    q('#voteForm').reset();
+    q('#voteMsg').textContent='تم التصويت.';
+    refreshResults();
+  }catch(err){ console.error(err); q('#voteMsg').textContent='خطأ: '+err; }
+});
+
+// Refresh lists & results
+async function refreshLists(){
+  try{
+    const ns = await getDocs(collection(db,'nominees'));
+    const arr = ns.docs.map(d=>d.data());
+    const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+    const finals = metaSnap.exists()? (metaSnap.data().finalists||[]) : [];
+    // nominees list
+    const ul = q('#allNomineesSelect'); if(ul){ ul.innerHTML=''; arr.filter(n=>!n.withdrawn).forEach(n=>{ const o=document.createElement('option'); o.value=n.name; o.textContent=n.name; ul.appendChild(o); }); }
+    // withdraw select
+    const wd = q('#wdSelect'); if(wd){ wd.innerHTML=''; arr.filter(n=>!n.withdrawn).forEach(n=>{ const o=document.createElement('option'); o.value=n.name; o.textContent=n.name; wd.appendChild(o); }); }
+    // finalists select
+    const fin = q('#finalistsSelect'); if(fin){ fin.innerHTML=''; finals.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; fin.appendChild(o); }); }
+    // vote select
+    const vs = q('#voteSelect'); if(vs){ vs.innerHTML=''; finals.filter(n=>!arr.find(x=>x.name===n && x.withdrawn)).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; vs.appendChild(o); }); }
+  }catch(e){ console.error(e); }
+}
+
+async function refreshResults(){
+  try{
+    const votesSnap = await getDocs(collection(db,'votes'));
+    const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+    const finals = metaSnap.exists()? (metaSnap.data().finalists||[]) : [];
+    const counts = Object.fromEntries(finals.map(n=>[n,0]));
+    votesSnap.docs.forEach(d=>{ const v=d.data(); if(counts.hasOwnProperty(v.choice)) counts[v.choice]++; });
+    const rows = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    const el = q('#resultsContent');
+    let html='';
+    if(rows.length===0){ html = '<div class="note">لا توجد أصوات بعد.</div>'; } else {
+      html += `<div>أصوات مسجلة: <b>${votesSnap.docs.length}</b> / ${TOTAL_VOTERS} — عتبة الفوز: <b>${WIN_THRESHOLD}</b></div>`;
+      html += '<ul class="list">'; rows.forEach(([n,c])=> html+=`<li><span><b>${n}</b></span><span>${c} صوت</span></li>`); html += '</ul>';
+    }
+    el.innerHTML = html;
+  }catch(e){ console.error(e); }
+}
+
+// realtime subscriptions
+onSnapshot(doc(db,'meta',META_DOC), ()=>{ refreshLists(); refreshResults(); refreshPhase(); });
+onSnapshot(collection(db,'nominees'), ()=>{ refreshLists(); });
+onSnapshot(collection(db,'votes'), ()=>{ refreshResults(); });
+
+// initial load
+(async ()=>{ try{ await refreshLists(); await refreshResults(); await refreshPhase(); }catch(e){ console.error(e); } })();
+
+// Tabs
+qs('.tab').forEach(t=> t.addEventListener('click', ()=>{ qs('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); const id=t.getAttribute('data-tab'); document.getElementById('tab-nomination').style.display = id==='tab-nomination'? '' : 'none'; document.getElementById('tab-withdraw').style.display = id==='tab-withdraw'? '' : 'none'; document.getElementById('tab-voting').style.display = id==='tab-voting'? '' : 'none'; }));
+
+// Export helpers
+document.getElementById('exportCSV').addEventListener('click', async ()=>{
+  const ns = await getDocs(collection(db,'nominees'));
+  const vs = await getDocs(collection(db,'votes'));
+  const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+  const finals = metaSnap.exists()? (metaSnap.data().finalists||[]) : [];
+  let csv = 'type,name,contact,reason,withdrawn,finalist,code,choice,timestamp\n';
+  ns.docs.forEach(d=>{ const n=d.data(); csv+=`nominee,${n.name},${n.contact||''},${(n.reason||'').replace(/,/g,';')},${n.withdrawn?'yes':'no'},${finals.includes(n.name)?'yes':'no'},,,${new Date(n.at||Date.now()).toISOString()}\n`; });
+  vs.docs.forEach(d=>{ const v=d.data(); csv+=`vote,,,,, ,${v.code},${v.choice},${new Date(v.at||Date.now()).toISOString()}\n`; });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='mashaya_results.csv'; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById('exportJSON').addEventListener('click', async ()=>{
+  const ns = await getDocs(collection(db,'nominees')); const vs = await getDocs(collection(db,'votes')); const cs = await getDocs(collection(db,'codes')); const metaSnap = await getDoc(doc(db,'meta',META_DOC));
+  const data = { meta: metaSnap.data()||{}, nominees: ns.docs.map(d=>d.data()), votes: vs.docs.map(d=>d.data()), codes: cs.docs.map(d=>d.data()) };
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); a.download='mashaya_backup.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+</script>
+</body>
+</html>
